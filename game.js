@@ -40,7 +40,6 @@ const GAME_API = {
             }
 
             currentCard = result;
-
             return result;
 
         } finally {
@@ -57,7 +56,6 @@ const GAME_API = {
 function displayGameResult(result) {
     const card = document.getElementById("scratch-card");
     const message = document.getElementById("game-message");
-    const playButton = document.getElementById("play-button");
 
     if (!card || !message) {
         console.error("Game display elements not found");
@@ -81,7 +79,9 @@ function displayGameResult(result) {
             </div>
         `;
 
-        message.textContent = "คุณได้รับรางวัล CHRISTMAS 2026!";
+        message.textContent =
+            `คุณได้รับรางวัลหมายเลข ${result.prize_number}!`;
+
     } else {
         card.classList.add("empty");
 
@@ -92,11 +92,8 @@ function displayGameResult(result) {
             </div>
         `;
 
-        message.textContent = "ขอให้มีความสุขในเทศกาลคริสต์มาส";
-    }
-
-    if (playButton) {
-        playButton.disabled = false;
+        message.textContent =
+            "ขอให้มีความสุขในเทศกาลคริสต์มาส";
     }
 }
 
