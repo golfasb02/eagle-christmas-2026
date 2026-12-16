@@ -1,28 +1,65 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#123b2b"><title>CHRISTMAS 2026 | EAGLE Group</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CHRISTMAS 2026 | EAGLE GROUP</title>
+
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-  <main class="page">
-    <div class="snow">✦　❄　✦　❄　✦</div>
-    <p class="eyebrow">EAGLE GROUP INVITES YOU</p>
-    <h1>🎄 CHRISTMAS 2026 🎄</h1>
-    <h2>CHRISTMAS SURPRISE!</h2>
-    <p class="tagline">SCAN • SCRATCH • REVEAL</p>
-    <section class="scratch-card" aria-label="บัตรขูดรางวัล">
-      <div id="prize" class="prize">
-        <div class="gift">🎁</div>
-        <strong id="prizeTitle">ขูดเพื่อเปิดข้อความ</strong>
-        <p id="prizeMessage">ขอให้คริสต์มาสนี้เต็มไปด้วยความรัก ความชื่นชมยินดี และความหวัง</p>
-      </div>
-      <canvas id="scratch" aria-label="พื้นที่ขูดเพื่อเปิดรางวัล"></canvas>
-    </section>
-    <p id="status" class="status">ใช้นิ้วถูบนบัตรเพื่อเปิดข้อความด้านล่าง</p>
-    <button id="playAgain" class="button" hidden>เริ่มใหม่</button>
-    <p class="foot">May your Christmas be filled with love, joy & hope. ✨</p>
-  </main>
-  <script src="config.js"></script><script src="game.js"></script>
-</body></html>
+
+    <main class="game-container">
+
+        <header class="game-header">
+            <div class="christmas-icon">🎄</div>
+            <h1>CHRISTMAS 2026</h1>
+            <p class="organization">EAGLE GROUP</p>
+            <p class="welcome">
+                ยินดีต้อนรับสู่กิจกรรมคริสต์มาส
+            </p>
+        </header>
+
+        <section class="game-area">
+
+            <div class="card-label">
+                YOUR CHRISTMAS CARD
+            </div>
+
+            <div id="scratch-card" class="scratch-card">
+
+                <div class="card-front">
+                    <div class="card-decoration">❄️</div>
+                    <div class="card-title">MERRY</div>
+                    <div class="card-title">CHRISTMAS</div>
+                    <div class="card-tree">🎄</div>
+                    <p>พร้อมรับความสุขหรือยัง?</p>
+                </div>
+
+            </div>
+
+            <p id="game-message" class="game-message">
+                กดปุ่มด้านล่างเพื่อรับการ์ดของคุณ
+            </p>
+
+            <button id="play-button" class="play-button" type="button">
+                🎁 รับการ์ดของฉัน
+            </button>
+
+        </section>
+
+        <footer class="game-footer">
+            <p>Wishing You a Merry Christmas</p>
+            <p>© EAGLE GROUP 2026</p>
+        </footer>
+
+    </main>
+
+    <script src="config.js"></script>
+    <script src="game.js"></script>
+
+</body>
+</html>
