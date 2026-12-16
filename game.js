@@ -14,6 +14,9 @@ let loadingInterval = null;
 let suspenseStartTime = 0;
 let suspenseBeat = 0;
 
+// เก็บเสียงทั้งหมดที่กำลังเล่น
+let activeOscillators = new Set();
+
 
 /* ==========================================
    GAME API - SUPABASE
@@ -88,6 +91,21 @@ function prepareAudio() {
 }
 
 
+// หยุดเสียงทั้งหมดทันที
+function stopAllAudio() {
+    activeOscillators.forEach(oscillator => {
+        try {
+            oscillator.stop();
+            oscillator.disconnect();
+        } catch (error) {
+            // เสียงที่หยุดไปแล้วไม่ต้องทำอะไร
+        }
+    });
+
+    activeOscillators.clear();
+}
+
+
 function playTone(frequency, delay, duration, volume, type = "sine") {
     if (!soundEnabled || !audioContext) return;
 
@@ -112,6 +130,19 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
 
         oscillator.connect(gain);
         gain.connect(audioContext.destination);
+
+        activeOscillators.add(oscillator);
+
+        oscillator.onended = () => {
+            activeOscillators.delete(oscillator);
+
+            try {
+                oscillator.disconnect();
+                gain.disconnect();
+            } catch (error) {
+                // ป้องกันการ disconnect ซ้ำ
+            }
+        };
 
         oscillator.start(start);
         oscillator.stop(start + duration + 0.04);
@@ -160,10 +191,7 @@ function playHeartbeat(intensity) {
 
     const volume = 0.035 + intensity * 0.045;
 
-    // เสียงตุบครั้งที่หนึ่ง
     playTone(85, 0, 0.12, volume, "sine");
-
-    // เสียงตุบครั้งที่สอง
     playTone(70, 0.13, 0.12, volume * 0.8, "sine");
 }
 
@@ -225,26 +253,21 @@ function startSuspenseSound() {
 
         const elapsed = Date.now() - suspenseStartTime;
 
-        // เพิ่มความเข้มข้นตามเวลาที่ผ่านไป
         const intensity = Math.min(elapsed / 5000, 1);
 
-        // จังหวะเร็วขึ้นเรื่อย ๆ
         const interval = Math.max(
             150,
             520 - intensity * 340
         );
 
-        // เสียงหัวใจเต้น
         if (suspenseBeat % 2 === 0) {
             playHeartbeat(intensity);
         }
 
-        // เสียงโน้ตไต่ระดับ
         playSuspenseNote(intensity);
 
         suspenseBeat++;
 
-        // ช่วงท้ายมีเสียงเร่งจังหวะ
         if (elapsed >= 3500) {
             playTone(
                 1046 + (suspenseBeat % 3) * 130,
@@ -330,18 +353,27 @@ function createSoundButton() {
         z-index: 20;
     `;
 
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
+
+        // กรณีเปิดเสียง
         if (!soundEnabled) {
             soundEnabled = true;
             button.textContent = "🔇 ปิดเสียง";
 
-            prepareAudio().then(() => {
+            const ready = await prepareAudio();
+
+            // ตรวจสอบอีกครั้ง เผื่อผู้ใช้กดปิดระหว่างรอ
+            if (soundEnabled && ready) {
                 playTestSound();
-            });
+            }
 
         } else {
+            // กรณีปิดเสียง
             soundEnabled = false;
+
             stopSuspenseSound();
+            stopAllAudio();
+
             button.textContent = "🔊 เปิดเสียง";
         }
     });
@@ -441,8 +473,11 @@ async function startGame() {
     if (isPlaying || !card || !playButton) return;
 
     if (soundEnabled) {
-        prepareAudio();
-        playChristmasChime();
+        await prepareAudio();
+
+        if (soundEnabled) {
+            playChristmasChime();
+        }
     }
 
     playButton.disabled = true;
@@ -467,10 +502,8 @@ async function startGame() {
         startSuspenseSound();
 
         const playPromise = GAME_API.play();
-
         const result = await playPromise;
 
-        // ให้แอนิเมชันทำงานอย่างน้อย 5 วินาที
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
