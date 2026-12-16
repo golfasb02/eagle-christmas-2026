@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
       is_winner: result.is_winner,
       prize_number: result.prize_number,
       round_complete: result.round_complete,
-      message: result.message,
+      message: result.message || "God bless You!",
     });
 
   } catch (error) {
