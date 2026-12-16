@@ -253,3 +253,22 @@ body {
         font-size: 280px;
     }
 }
+
+/* FORCE EXTRA LARGE CHRISTMAS ICON */
+
+.scratch-card .christmas-loading {
+    min-height: 230px !important;
+    overflow: hidden !important;
+}
+
+.scratch-card .christmas-loading-icon {
+    font-size: 300px !important;
+    width: 100% !important;
+    min-height: 230px !important;
+    line-height: 1 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform-origin: center center !important;
+}
+
