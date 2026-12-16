@@ -1,1 +1,95 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin | CHRISTMAS 2026</title><link rel="stylesheet" href="style.css"></head><body><main class="page"><h1>🎄 CHRISTMAS 2026</h1><h2>ADMIN</h2><p>หน้านี้เป็นหน้าเริ่มต้นสำหรับผู้ดูแลระบบ</p><p>การปรับเปอร์เซ็นต์รางวัลและดูประวัติการเล่น ให้ดำเนินการผ่าน Supabase Dashboard ตามคู่มือ README_TH.md ก่อนเปิดใช้งานจริง</p><p><a href="index.html" style="color:#ffe7a0">กลับไปหน้าเกม</a></p></main></body></html>
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHRISTMAS 2026 - Admin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<main class="admin-container">
+
+    <header class="game-header">
+        <div class="christmas-icon">🎄</div>
+        <h1>CHRISTMAS 2026</h1>
+        <p class="organization">EAGLE GROUP - ADMIN</p>
+    </header>
+
+    <section class="admin-panel">
+
+        <h2>ตั้งค่ารอบเกม</h2>
+
+        <form id="round-form">
+
+            <label for="round-name">ชื่อรอบ</label>
+            <input
+                id="round-name"
+                type="text"
+                value="CHRISTMAS 2026"
+                required
+            >
+
+            <label for="max-players">จำนวนการ์ดสูงสุด</label>
+            <input
+                id="max-players"
+                type="number"
+                min="1"
+                value="10"
+                required
+            >
+
+            <label for="winner-count">จำนวนผู้ชนะ</label>
+            <input
+                id="winner-count"
+                type="number"
+                min="0"
+                value="3"
+                required
+            >
+
+            <button type="submit" id="create-round">
+                🎁 สร้างรอบใหม่
+            </button>
+
+        </form>
+
+        <div class="admin-status">
+            <h2>สถานะรอบปัจจุบัน</h2>
+
+            <p id="round-status">
+                ยังไม่ได้โหลดข้อมูล
+            </p>
+
+            <p>
+                จำนวนการ์ดที่แจก:
+                <strong id="issued-count">-</strong>
+            </p>
+
+            <p>
+                จำนวนการ์ดสูงสุด:
+                <strong id="total-count">-</strong>
+            </p>
+
+            <button type="button" id="refresh-status">
+                🔄 รีเฟรชสถานะ
+            </button>
+        </div>
+
+        <p id="admin-message" class="game-message"></p>
+
+    </section>
+
+    <footer class="game-footer">
+        <p>EAGLE GROUP © 2026</p>
+    </footer>
+
+</main>
+
+<script src="config.js"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>
