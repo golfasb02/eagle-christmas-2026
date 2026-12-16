@@ -2,6 +2,7 @@
 /* ==========================================
    EAGLE GROUP - CHRISTMAS 2026
    CHRISTMAS GAME SHOW SOUND EDITION
+   EXCITING ROULETTE SOUND
    SAFARI AUDIO FIX
 ========================================== */
 
@@ -68,7 +69,6 @@ const GAME_API = {
    AUDIO ENGINE
 ========================================== */
 
-// เตรียมระบบเสียง
 function prepareAudio() {
     try {
         const AudioClass =
@@ -88,13 +88,22 @@ function prepareAudio() {
             masterGain.connect(audioContext.destination);
         }
 
+        const restoreVolume = () => {
+            if (!masterGain || !audioContext) return false;
+
+            const now = audioContext.currentTime;
+
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(1, now);
+
+            return audioContext.state === "running";
+        };
+
         if (audioContext.state === "suspended") {
-            return audioContext.resume().then(() => {
-                return audioContext.state === "running";
-            });
+            return audioContext.resume().then(restoreVolume);
         }
 
-        return Promise.resolve(audioContext.state === "running");
+        return Promise.resolve(restoreVolume());
 
     } catch (error) {
         console.error("Audio initialization error:", error);
@@ -142,8 +151,8 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
 
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(
-            volume,
-            start + 0.02
+            Math.max(volume, 0.0002),
+            start + 0.008
         );
         gain.gain.exponentialRampToValueAtTime(
             0.0001,
@@ -187,7 +196,7 @@ function playTestSound() {
 
 
 /* ==========================================
-   CHRISTMAS CHIME
+   CHRISTMAS START SOUND
 ========================================== */
 
 function playChristmasChime() {
@@ -207,7 +216,43 @@ function playChristmasChime() {
 
 
 /* ==========================================
-   GAME SHOW SUSPENSE
+   GAME SHOW TICK SOUND
+========================================== */
+
+function playRouletteTick(intensity) {
+    if (!soundEnabled) return;
+
+    const baseFrequency = 1050 + intensity * 850;
+
+    // เสียงคลิกวงล้อ
+    playTone(
+        baseFrequency,
+        0,
+        0.045,
+        0.055 + intensity * 0.025,
+        "square"
+    );
+
+    // เสียงโน้ตสลับสูงต่ำ
+    const notes = [
+        523, 659, 784, 659,
+        880, 784, 988, 1174
+    ];
+
+    const note = notes[suspenseBeat % notes.length];
+
+    playTone(
+        note,
+        0.025,
+        0.12,
+        0.035 + intensity * 0.035,
+        "triangle"
+    );
+}
+
+
+/* ==========================================
+   GAME SHOW HEARTBEAT
 ========================================== */
 
 function playHeartbeat(intensity) {
@@ -220,40 +265,9 @@ function playHeartbeat(intensity) {
 }
 
 
-function playSuspenseNote(intensity) {
-    if (!soundEnabled) return;
-
-    const scale = [
-        220, 247, 262, 294,
-        330, 370, 392, 440,
-        494, 523, 587, 659
-    ];
-
-    const noteIndex = Math.min(
-        suspenseBeat,
-        scale.length - 1
-    );
-
-    const note = scale[noteIndex];
-
-    playTone(
-        note,
-        0,
-        0.16,
-        0.035 + intensity * 0.045,
-        "triangle"
-    );
-
-    if (suspenseBeat % 2 === 0) {
-        playTone(
-            note * 2,
-            0.04,
-            0.10,
-            0.025 + intensity * 0.025
-        );
-    }
-}
-
+/* ==========================================
+   SUSPENSE SOUND
+========================================== */
 
 function stopSuspenseSound() {
     if (suspenseTimer !== null) {
@@ -278,28 +292,32 @@ function startSuspenseSound() {
 
         const intensity = Math.min(elapsed / 5000, 1);
 
+        // เร่งจังหวะจากช้าไปเร็ว
         const interval = Math.max(
-            150,
-            520 - intensity * 340
+            95,
+            340 - intensity * 245
         );
 
-        if (suspenseBeat % 2 === 0) {
+        // เสียงคลิกวงล้อทุกจังหวะ
+        playRouletteTick(intensity);
+
+        // เสียงหัวใจเต้นเป็นจังหวะ
+        if (suspenseBeat % 3 === 0) {
             playHeartbeat(intensity);
         }
 
-        playSuspenseNote(intensity);
-
-        suspenseBeat++;
-
-        if (elapsed >= 3500) {
+        // ช่วงท้ายเพิ่มเสียงสูง
+        if (elapsed >= 3000 && suspenseBeat % 2 === 0) {
             playTone(
-                1046 + (suspenseBeat % 3) * 130,
+                1174 + (suspenseBeat % 4) * 130,
                 0.02,
-                0.09,
-                0.045,
+                0.10,
+                0.045 + intensity * 0.035,
                 "square"
             );
         }
+
+        suspenseBeat++;
 
         suspenseTimer = setTimeout(
             suspenseLoop,
@@ -308,6 +326,42 @@ function startSuspenseSound() {
     }
 
     suspenseLoop();
+}
+
+
+/* ==========================================
+   FINAL ROULETTE ROLL
+========================================== */
+
+function playFinalRoll() {
+    if (!soundEnabled) return;
+
+    // เสียงรัวถี่ ๆ ก่อนเฉลย
+    const ticks = [
+        880, 988, 1046, 1174,
+        1318, 1396, 1568, 1760,
+        1976, 2093
+    ];
+
+    ticks.forEach((note, index) => {
+        const delay = index * 0.045;
+
+        playTone(
+            note,
+            delay,
+            0.09,
+            0.065 + index * 0.003,
+            "square"
+        );
+
+        playTone(
+            note * 0.5,
+            delay,
+            0.10,
+            0.035,
+            "triangle"
+        );
+    });
 }
 
 
@@ -377,12 +431,10 @@ function createSoundButton() {
 
     button.addEventListener("click", () => {
 
-        // เปิดเสียง
         if (!soundEnabled) {
             soundEnabled = true;
             button.textContent = "🔇 ปิดเสียง";
 
-            // เรียกจากการกดปุ่มโดยตรง
             const readyPromise = prepareAudio();
 
             readyPromise.then(ready => {
@@ -394,7 +446,6 @@ function createSoundButton() {
             });
 
         } else {
-            // ปิดเสียง
             soundEnabled = false;
 
             stopSuspenseSound();
@@ -488,6 +539,15 @@ function displayGameResult(result) {
 
 
 /* ==========================================
+   WAIT HELPER
+========================================== */
+
+function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+
+/* ==========================================
    START GAME
 ========================================== */
 
@@ -529,14 +589,20 @@ async function startGame() {
 
         const result = await GAME_API.play();
 
+        // รักษาเวลาแอนิเมชันขั้นต่ำ 5 วินาที
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
-        await new Promise(resolve => {
-            setTimeout(resolve, remaining);
-        });
+        await wait(remaining);
 
+        // หยุดเสียงวงล้อ
         stopSuspenseSound();
+
+        // เสียงรัวก่อนเฉลย
+        playFinalRoll();
+
+        // เว้นจังหวะเงียบก่อนเปิดผล
+        await wait(900);
 
         if (loadingInterval !== null) {
             clearInterval(loadingInterval);
@@ -559,9 +625,7 @@ async function startGame() {
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
-        await new Promise(resolve => {
-            setTimeout(resolve, remaining);
-        });
+        await wait(remaining);
 
         stopSuspenseSound();
 
