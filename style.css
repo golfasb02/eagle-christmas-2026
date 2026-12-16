@@ -101,8 +101,6 @@ body {
     font-size: 42px;
 }
 
-/* GAME MESSAGE */
-
 .game-message {
     min-height: 48px;
     margin: 20px 0;
@@ -141,7 +139,7 @@ body {
 }
 
 /* ==========================================
-   CHRISTMAS LOADING ANIMATION
+   CHRISTMAS LOADING ANIMATION - EXTRA LARGE
 ========================================== */
 
 .scratch-card .christmas-loading {
@@ -161,7 +159,7 @@ body {
     min-height: 180px;
     align-items: center;
     justify-content: center;
-    font-size: clamp(120px, 38vw, 190px);
+    font-size: clamp(250px, 95vw, 510px);
     line-height: 1;
     animation: christmasIconPulse 0.65s ease-in-out infinite;
 }
@@ -252,6 +250,6 @@ body {
     }
 
     .scratch-card .christmas-loading-icon {
-        font-size: clamp(120px, 38vw, 170px);
+        font-size: 280px;
     }
 }
