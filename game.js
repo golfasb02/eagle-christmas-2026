@@ -1,11 +1,21 @@
 
 /* ==========================================
    EAGLE GROUP - CHRISTMAS 2026
-   GAME ENGINE
+   GAME ENGINE + SOUND SYSTEM
 ========================================== */
 
 let isPlaying = false;
 let currentCard = null;
+
+let audioContext = null;
+let soundEnabled = true;
+let suspenseInterval = null;
+let suspenseStep = 0;
+
+
+/* ==========================================
+   GAME API - SUPABASE
+========================================== */
 
 const GAME_API = {
     getUrl() {
@@ -48,11 +58,181 @@ const GAME_API = {
 
 
 /* ==========================================
+   SOUND ENGINE
+========================================== */
+
+async function prepareAudio() {
+    if (!soundEnabled) return;
+
+    try {
+        if (!audioContext) {
+            const AudioClass =
+                window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioClass) return;
+
+            audioContext = new AudioClass();
+        }
+
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+
+    } catch (error) {
+        console.warn("Audio unavailable:", error);
+    }
+}
+
+
+function playTone(frequency, delay, duration, volume, type = "sine") {
+    if (!soundEnabled || !audioContext) return;
+    if (audioContext.state !== "running") return;
+
+    const start = audioContext.currentTime + delay;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.04);
+}
+
+
+/* เสียงเริ่มเกม */
+
+function playStartSound() {
+    if (!soundEnabled) return;
+
+    playTone(659, 0, 0.22, 0.045, "sine");
+    playTone(784, 0.13, 0.25, 0.045, "sine");
+    playTone(1046, 0.27, 0.35, 0.05, "sine");
+}
+
+
+/* เสียงลุ้นระหว่างรอ */
+
+function startSuspenseSound() {
+    stopSuspenseSound();
+
+    if (!soundEnabled) return;
+
+    suspenseStep = 0;
+
+    const notes = [220, 247, 262, 294, 330, 370, 392, 440, 494, 523];
+
+    const playBeat = () => {
+        if (!soundEnabled) return;
+
+        const note = notes[Math.min(suspenseStep, notes.length - 1)];
+
+        playTone(note, 0, 0.16, 0.035, "triangle");
+        playTone(880 + suspenseStep * 25, 0.03, 0.07, 0.012, "sine");
+
+        suspenseStep++;
+    };
+
+    playBeat();
+
+    suspenseInterval = window.setInterval(playBeat, 420);
+}
+
+
+function stopSuspenseSound() {
+    if (suspenseInterval !== null) {
+        window.clearInterval(suspenseInterval);
+        suspenseInterval = null;
+    }
+}
+
+
+/* เสียงเมื่อได้รับรางวัล */
+
+function playWinSound() {
+    if (!soundEnabled) return;
+
+    const notes = [523, 659, 784, 1046, 784, 1046, 1318];
+
+    notes.forEach((note, index) => {
+        playTone(note, index * 0.13, 0.32, 0.055, "sine");
+    });
+}
+
+
+/* เสียงเมื่อไม่ได้รับรางวัล */
+
+function playLoseSound() {
+    if (!soundEnabled) return;
+
+    playTone(392, 0, 0.35, 0.035, "sine");
+    playTone(330, 0.22, 0.4, 0.03, "sine");
+    playTone(262, 0.48, 0.55, 0.025, "sine");
+}
+
+
+/* ==========================================
+   SOUND BUTTON
+========================================== */
+
+function createSoundButton() {
+    const playButton = document.getElementById("play-button");
+
+    if (!playButton || document.getElementById("sound-button")) return;
+
+    const button = document.createElement("button");
+
+    button.id = "sound-button";
+    button.type = "button";
+    button.textContent = "🔊 เสียงเปิด";
+
+    button.style.cssText = `
+        width: 100%;
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid rgba(255,255,255,0.3);
+        border-radius: 12px;
+        background: rgba(255,255,255,0.12);
+        color: #ffe9a6;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    `;
+
+    button.addEventListener("click", async () => {
+        soundEnabled = !soundEnabled;
+
+        if (soundEnabled) {
+            await prepareAudio();
+            button.textContent = "🔊 เสียงเปิด";
+            playStartSound();
+        } else {
+            stopSuspenseSound();
+            button.textContent = "🔇 ปิดเสียงแล้ว";
+        }
+    });
+
+    playButton.insertAdjacentElement("afterend", button);
+}
+
+
+/* ==========================================
    CHRISTMAS LOADING ANIMATION
 ========================================== */
 
 function showLoadingAnimation(card) {
-    const icons = ["🎄", "🎁", "⭐", "🔔", "❄️", "🎅", "🦌", "🕯️"];
+    const icons = [
+        "🎄", "🎁", "⭐", "🔔",
+        "❄️", "🎅", "🦌", "🕯️"
+    ];
 
     card.classList.remove("winner", "empty");
 
@@ -65,7 +245,9 @@ function showLoadingAnimation(card) {
         </div>
     `;
 
-    const iconElement = card.querySelector(".christmas-loading-icon");
+    const iconElement = card.querySelector(
+        ".christmas-loading-icon"
+    );
 
     let index = 0;
 
@@ -145,6 +327,8 @@ async function startGame() {
 
     let loadingInterval = null;
 
+    const startTime = Date.now();
+
     if (card) {
         loadingInterval = showLoadingAnimation(card);
     }
@@ -153,18 +337,32 @@ async function startGame() {
         message.textContent = "";
     }
 
-    const startTime = Date.now();
-
     try {
-        const result = await GAME_API.play();
+        // เริ่มปลดล็อกเสียงจากการกดปุ่ม
+        const audioReady = prepareAudio();
 
-        // รอให้ครบอย่างน้อย 5 วินาที
+        // เรียก API ทันที
+        const playPromise = GAME_API.play();
+
+        await audioReady;
+
+        if (soundEnabled) {
+            playStartSound();
+            startSuspenseSound();
+        }
+
+        // รอผล API
+        const result = await playPromise;
+
+        // รออย่างน้อย 5 วินาที
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
         await new Promise(resolve => {
             window.setTimeout(resolve, remaining);
         });
+
+        stopSuspenseSound();
 
         if (loadingInterval !== null) {
             window.clearInterval(loadingInterval);
@@ -173,18 +371,25 @@ async function startGame() {
 
         if (result) {
             displayGameResult(result);
+
+            if (result.is_winner) {
+                playWinSound();
+            } else {
+                playLoseSound();
+            }
         }
 
     } catch (error) {
         console.error(error);
 
-        // หากเกิดข้อผิดพลาด ก็ให้แสดงเอฟเฟกต์ครบ 5 วินาที
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
         await new Promise(resolve => {
             window.setTimeout(resolve, remaining);
         });
+
+        stopSuspenseSound();
 
         if (card) {
             card.innerHTML = previousCardHTML;
@@ -196,6 +401,8 @@ async function startGame() {
         }
 
     } finally {
+        stopSuspenseSound();
+
         if (loadingInterval !== null) {
             window.clearInterval(loadingInterval);
         }
@@ -214,6 +421,8 @@ async function startGame() {
 
 document.addEventListener("DOMContentLoaded", () => {
     const playButton = document.getElementById("play-button");
+
+    createSoundButton();
 
     if (playButton) {
         playButton.addEventListener("click", startGame);
