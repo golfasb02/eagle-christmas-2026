@@ -1,14 +1,14 @@
 
 /* ==========================================
    EAGLE GROUP - CHRISTMAS 2026
-   GAME ENGINE + SOUND SYSTEM
+   GAME ENGINE + IPHONE SOUND SYSTEM
 ========================================== */
 
 let isPlaying = false;
 let currentCard = null;
 
 let audioContext = null;
-let soundEnabled = true;
+let soundEnabled = false;
 let suspenseInterval = null;
 let suspenseStep = 0;
 let loadingInterval = null;
@@ -59,12 +59,10 @@ const GAME_API = {
 
 
 /* ==========================================
-   SOUND ENGINE
+   AUDIO SYSTEM
 ========================================== */
 
 function prepareAudio() {
-    if (!soundEnabled) return;
-
     try {
         if (!audioContext) {
             const AudioClass =
@@ -72,28 +70,28 @@ function prepareAudio() {
                 window.webkitAudioContext;
 
             if (!AudioClass) {
-                console.warn("Browser does not support Web Audio");
-                return;
+                console.warn("Web Audio is not supported");
+                return Promise.resolve(false);
             }
 
             audioContext = new AudioClass();
         }
 
         if (audioContext.state === "suspended") {
-            audioContext.resume().catch(error => {
-                console.warn("Audio resume failed:", error);
-            });
+            return audioContext.resume().then(() => true);
         }
 
+        return Promise.resolve(true);
+
     } catch (error) {
-        console.warn("Audio unavailable:", error);
+        console.error("Audio initialization error:", error);
+        return Promise.resolve(false);
     }
 }
 
 
 function playTone(frequency, delay, duration, volume, type = "sine") {
     if (!soundEnabled || !audioContext) return;
-    if (audioContext.state !== "running") return;
 
     try {
         const start = audioContext.currentTime + delay;
@@ -107,7 +105,7 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(
             volume,
-            start + 0.025
+            start + 0.03
         );
         gain.gain.exponentialRampToValueAtTime(
             0.0001,
@@ -118,11 +116,22 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
         gain.connect(audioContext.destination);
 
         oscillator.start(start);
-        oscillator.stop(start + duration + 0.04);
+        oscillator.stop(start + duration + 0.05);
 
     } catch (error) {
-        console.warn("Tone playback failed:", error);
+        console.warn("Tone error:", error);
     }
+}
+
+
+/* เสียงทดสอบ */
+
+function playTestSound() {
+    if (!soundEnabled || !audioContext) return;
+
+    playTone(880, 0, 0.35, 0.18, "sine");
+    playTone(1174, 0.38, 0.35, 0.18, "sine");
+    playTone(1396, 0.76, 0.5, 0.18, "sine");
 }
 
 
@@ -131,13 +140,13 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
 function playStartSound() {
     if (!soundEnabled) return;
 
-    playTone(659, 0, 0.22, 0.045);
-    playTone(784, 0.13, 0.25, 0.045);
-    playTone(1046, 0.27, 0.35, 0.05);
+    playTone(659, 0, 0.22, 0.09);
+    playTone(784, 0.15, 0.25, 0.09);
+    playTone(1046, 0.30, 0.35, 0.10);
 }
 
 
-/* เสียงลุ้นระหว่างรอ */
+/* เสียงลุ้น */
 
 function startSuspenseSound() {
     stopSuspenseSound();
@@ -151,18 +160,18 @@ function startSuspenseSound() {
         370, 392, 440, 494, 523
     ];
 
-    const playBeat = () => {
+    function playBeat() {
         if (!soundEnabled) return;
 
         const note = notes[
             Math.min(suspenseStep, notes.length - 1)
         ];
 
-        playTone(note, 0, 0.16, 0.035, "triangle");
-        playTone(880 + suspenseStep * 25, 0.03, 0.07, 0.012);
+        playTone(note, 0, 0.20, 0.07, "triangle");
+        playTone(880 + suspenseStep * 25, 0.04, 0.09, 0.025);
 
         suspenseStep++;
-    };
+    }
 
     playBeat();
 
@@ -172,13 +181,13 @@ function startSuspenseSound() {
 
 function stopSuspenseSound() {
     if (suspenseInterval !== null) {
-        window.clearInterval(suspenseInterval);
+        clearInterval(suspenseInterval);
         suspenseInterval = null;
     }
 }
 
 
-/* เสียงเมื่อได้รับรางวัล */
+/* เสียงผู้ชนะ */
 
 function playWinSound() {
     if (!soundEnabled) return;
@@ -189,19 +198,19 @@ function playWinSound() {
     ];
 
     notes.forEach((note, index) => {
-        playTone(note, index * 0.13, 0.32, 0.055);
+        playTone(note, index * 0.15, 0.35, 0.11);
     });
 }
 
 
-/* เสียงเมื่อไม่ได้รับรางวัล */
+/* เสียงไม่ได้รางวัล */
 
 function playLoseSound() {
     if (!soundEnabled) return;
 
-    playTone(392, 0, 0.35, 0.035);
-    playTone(330, 0.22, 0.4, 0.03);
-    playTone(262, 0.48, 0.55, 0.025);
+    playTone(392, 0, 0.35, 0.07);
+    playTone(330, 0.25, 0.4, 0.06);
+    playTone(262, 0.55, 0.55, 0.05);
 }
 
 
@@ -212,53 +221,49 @@ function playLoseSound() {
 function createSoundButton() {
     const playButton = document.getElementById("play-button");
 
-    if (!playButton) {
-        console.warn("Play button not found");
-        return;
-    }
+    if (!playButton) return;
 
-    let button = document.getElementById("sound-button");
+    if (document.getElementById("sound-button")) return;
 
-    if (button) return;
-
-    button = document.createElement("button");
+    const button = document.createElement("button");
 
     button.id = "sound-button";
     button.type = "button";
-    button.textContent = soundEnabled
-        ? "🔊 เสียงเปิด"
-        : "🔇 ปิดเสียงแล้ว";
+    button.textContent = "🔊 เปิดเสียง";
 
     button.style.cssText = `
         display: block;
         width: 100%;
         margin-top: 12px;
         padding: 14px;
-        border: 1px solid rgba(255,255,255,0.35);
+        border: 1px solid rgba(255,255,255,0.4);
         border-radius: 12px;
         background: rgba(255,255,255,0.12);
         color: #ffe9a6;
-        font-size: 16px;
+        font-size: 17px;
         font-weight: bold;
         cursor: pointer;
         position: relative;
-        z-index: 10;
+        z-index: 20;
     `;
 
     button.addEventListener("click", () => {
-        soundEnabled = !soundEnabled;
 
-        if (soundEnabled) {
-            prepareAudio();
-            button.textContent = "🔊 เสียงเปิด";
+        if (!soundEnabled) {
+            soundEnabled = true;
+            button.textContent = "🔇 ปิดเสียง";
 
-            // ทดสอบเสียงทันทีจากการแตะปุ่ม
-            playStartSound();
+            // เรียก resume โดยตรงจากการแตะหน้าจอ
+            prepareAudio().then(() => {
+                playTestSound();
+            });
 
         } else {
+            soundEnabled = false;
             stopSuspenseSound();
-            button.textContent = "🔇 ปิดเสียงแล้ว";
+            button.textContent = "🔊 เปิดเสียง";
         }
+
     });
 
     playButton.insertAdjacentElement("afterend", button);
@@ -292,7 +297,7 @@ function showLoadingAnimation(card) {
 
     let index = 0;
 
-    return window.setInterval(() => {
+    return setInterval(() => {
         if (!iconElement || !card.contains(iconElement)) return;
 
         index = (index + 1) % icons.length;
@@ -310,10 +315,7 @@ function displayGameResult(result) {
     const card = document.getElementById("scratch-card");
     const message = document.getElementById("game-message");
 
-    if (!card || !message) {
-        console.error("Game display elements not found");
-        return;
-    }
+    if (!card || !message) return;
 
     card.classList.remove("winner", "empty");
 
@@ -356,26 +358,26 @@ async function startGame() {
     const message = document.getElementById("game-message");
     const card = document.getElementById("scratch-card");
 
-    if (isPlaying) return;
+    if (isPlaying || !card || !playButton) return;
 
-    if (!card || !playButton) {
-        console.error("Game elements not found");
-        return;
-    }
-
-    // เปิดระบบเสียงทันทีจากการแตะปุ่มเล่น
-    prepareAudio();
-
-    // เล่นเสียงเริ่มเกมทันที
-    playStartSound();
-
+    // ป้องกันการกดซ้ำ
     playButton.disabled = true;
     playButton.textContent = "กำลังสุ่มการ์ด...";
+
+    // ปลดล็อกเสียงจากการแตะปุ่มเล่น
+    if (soundEnabled) {
+        prepareAudio();
+        playStartSound();
+    }
 
     const previousCardHTML = card.innerHTML;
     const previousCardClass = card.className;
 
     const startTime = Date.now();
+
+    if (loadingInterval !== null) {
+        clearInterval(loadingInterval);
+    }
 
     loadingInterval = showLoadingAnimation(card);
 
@@ -384,26 +386,25 @@ async function startGame() {
     }
 
     try {
-        // เริ่มเสียงลุ้น
-        startSuspenseSound();
+        if (soundEnabled) {
+            startSuspenseSound();
+        }
 
-        // เรียก Supabase
         const playPromise = GAME_API.play();
 
         const result = await playPromise;
 
-        // แสดงแอนิเมชันอย่างน้อย 5 วินาที
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
         await new Promise(resolve => {
-            window.setTimeout(resolve, remaining);
+            setTimeout(resolve, remaining);
         });
 
         stopSuspenseSound();
 
         if (loadingInterval !== null) {
-            window.clearInterval(loadingInterval);
+            clearInterval(loadingInterval);
             loadingInterval = null;
         }
 
@@ -424,13 +425,13 @@ async function startGame() {
         const remaining = Math.max(0, 5000 - elapsed);
 
         await new Promise(resolve => {
-            window.setTimeout(resolve, remaining);
+            setTimeout(resolve, remaining);
         });
 
         stopSuspenseSound();
 
         if (loadingInterval !== null) {
-            window.clearInterval(loadingInterval);
+            clearInterval(loadingInterval);
             loadingInterval = null;
         }
 
@@ -445,7 +446,7 @@ async function startGame() {
         stopSuspenseSound();
 
         if (loadingInterval !== null) {
-            window.clearInterval(loadingInterval);
+            clearInterval(loadingInterval);
             loadingInterval = null;
         }
 
@@ -466,7 +467,6 @@ function initializeGame() {
 
     if (playButton && !playButton.dataset.gameInitialized) {
         playButton.dataset.gameInitialized = "true";
-
         playButton.addEventListener("click", startGame);
     }
 
@@ -474,13 +474,8 @@ function initializeGame() {
 }
 
 
-// รองรับทั้งกรณีโหลดหน้าเว็บแล้วและยังโหลดไม่เสร็จ
-
 if (document.readyState === "loading") {
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeGame
-    );
+    document.addEventListener("DOMContentLoaded", initializeGame);
 } else {
     initializeGame();
 }
