@@ -1,5 +1,22 @@
-// ใส่ค่า Supabase Project URL และ anon key หลังสร้างโปรเจกต์
-window.APP_CONFIG = {
-  SUPABASE_URL: "https://YOUR_PROJECT_ID.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_KEY"
+
+// ==========================================
+// EAGLE GROUP - CHRISTMAS 2026
+// SUPABASE CONFIGURATION
+// ==========================================
+
+const SUPABASE_CONFIG = {
+    URL: "",
+    ANON_KEY: "",
+    FUNCTION_NAME: "play"
+};
+
+// ==========================================
+// GAME SETTINGS
+// ==========================================
+
+const GAME_CONFIG = {
+    GAME_NAME: "CHRISTMAS 2026",
+    ORGANIZATION: "EAGLE GROUP",
+    LANGUAGE: "th",
+    CURRENCY: "THB"
 };
