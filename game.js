@@ -79,9 +79,6 @@ function displayGameResult(result) {
             </div>
         `;
 
-        message.textContent =
-            `คุณได้รับรางวัลหมายเลข ${result.prize_number}!`;
-
     } else {
         card.classList.add("empty");
 
@@ -91,10 +88,9 @@ function displayGameResult(result) {
                 <div class="empty-title">ขอบคุณที่ร่วมสนุก</div>
             </div>
         `;
-
-        message.textContent =
-            "ขอให้มีความสุขในเทศกาลคริสต์มาส";
     }
+
+    message.textContent = "God bless You!";
 }
 
 
