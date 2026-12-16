@@ -1,18 +1,8 @@
-
-// ==========================================
-// EAGLE GROUP - CHRISTMAS 2026
-// SUPABASE CONFIGURATION
-// ==========================================
-
 const SUPABASE_CONFIG = {
-    URL: "",
-    ANON_KEY: "",
+    URL: "https://ryuywqivsaceksxgqsjh.supabase.co/rest/v1/",
+    ANON_KEY: "sb_publishable_vvz2nAgm-cwjav17ReuI7g_thXztQeb",
     FUNCTION_NAME: "play"
 };
-
-// ==========================================
-// GAME SETTINGS
-// ==========================================
 
 const GAME_CONFIG = {
     GAME_NAME: "CHRISTMAS 2026",
