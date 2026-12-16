@@ -2,19 +2,21 @@
 /* ==========================================
    EAGLE GROUP - CHRISTMAS 2026
    CHRISTMAS GAME SHOW SOUND EDITION
+   SAFARI AUDIO FIX
 ========================================== */
 
 let isPlaying = false;
 let currentCard = null;
 
 let audioContext = null;
+let masterGain = null;
+
 let soundEnabled = false;
 let suspenseTimer = null;
 let loadingInterval = null;
 let suspenseStartTime = 0;
 let suspenseBeat = 0;
 
-// เก็บเสียงทั้งหมดที่กำลังเล่น
 let activeOscillators = new Set();
 
 
@@ -66,26 +68,36 @@ const GAME_API = {
    AUDIO ENGINE
 ========================================== */
 
+// เตรียมระบบเสียง
 function prepareAudio() {
     try {
-        if (!audioContext) {
-            const AudioClass =
-                window.AudioContext ||
-                window.webkitAudioContext;
+        const AudioClass =
+            window.AudioContext ||
+            window.webkitAudioContext;
 
-            if (!AudioClass) return Promise.resolve(false);
+        if (!AudioClass) {
+            console.error("AudioContext not supported");
+            return Promise.resolve(false);
+        }
 
+        if (!audioContext || audioContext.state === "closed") {
             audioContext = new AudioClass();
+
+            masterGain = audioContext.createGain();
+            masterGain.gain.value = 1;
+            masterGain.connect(audioContext.destination);
         }
 
         if (audioContext.state === "suspended") {
-            return audioContext.resume().then(() => true);
+            return audioContext.resume().then(() => {
+                return audioContext.state === "running";
+            });
         }
 
-        return Promise.resolve(true);
+        return Promise.resolve(audioContext.state === "running");
 
     } catch (error) {
-        console.error("Audio error:", error);
+        console.error("Audio initialization error:", error);
         return Promise.resolve(false);
     }
 }
@@ -93,21 +105,31 @@ function prepareAudio() {
 
 // หยุดเสียงทั้งหมดทันที
 function stopAllAudio() {
+    if (audioContext && masterGain) {
+        try {
+            const now = audioContext.currentTime;
+
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(0, now);
+
+        } catch (error) {}
+    }
+
     activeOscillators.forEach(oscillator => {
         try {
             oscillator.stop();
             oscillator.disconnect();
-        } catch (error) {
-            // เสียงที่หยุดไปแล้วไม่ต้องทำอะไร
-        }
+        } catch (error) {}
     });
 
     activeOscillators.clear();
 }
 
 
+// เล่นเสียง
 function playTone(frequency, delay, duration, volume, type = "sine") {
-    if (!soundEnabled || !audioContext) return;
+    if (!soundEnabled || !audioContext || !masterGain) return;
+    if (audioContext.state !== "running") return;
 
     try {
         const start = audioContext.currentTime + delay;
@@ -129,7 +151,7 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
         );
 
         oscillator.connect(gain);
-        gain.connect(audioContext.destination);
+        gain.connect(masterGain);
 
         activeOscillators.add(oscillator);
 
@@ -139,9 +161,7 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
             try {
                 oscillator.disconnect();
                 gain.disconnect();
-            } catch (error) {
-                // ป้องกันการ disconnect ซ้ำ
-            }
+            } catch (error) {}
         };
 
         oscillator.start(start);
@@ -153,7 +173,22 @@ function playTone(frequency, delay, duration, volume, type = "sine") {
 }
 
 
-/* เสียงระฆังคริสต์มาส */
+/* ==========================================
+   TEST SOUND
+========================================== */
+
+function playTestSound() {
+    if (!soundEnabled) return;
+
+    playTone(880, 0, 0.35, 0.18);
+    playTone(1174, 0.38, 0.35, 0.18);
+    playTone(1396, 0.76, 0.5, 0.18);
+}
+
+
+/* ==========================================
+   CHRISTMAS CHIME
+========================================== */
 
 function playChristmasChime() {
     if (!soundEnabled) return;
@@ -166,24 +201,13 @@ function playChristmasChime() {
     ];
 
     notes.forEach(([note, delay]) => {
-        playTone(note, delay, 0.55, 0.10, "sine");
+        playTone(note, delay, 0.55, 0.10);
     });
 }
 
 
-/* เสียงทดสอบ */
-
-function playTestSound() {
-    if (!soundEnabled) return;
-
-    playTone(880, 0, 0.35, 0.18);
-    playTone(1174, 0.38, 0.35, 0.18);
-    playTone(1396, 0.76, 0.5, 0.18);
-}
-
-
 /* ==========================================
-   CHRISTMAS GAME SHOW SUSPENSE
+   GAME SHOW SUSPENSE
 ========================================== */
 
 function playHeartbeat(intensity) {
@@ -191,8 +215,8 @@ function playHeartbeat(intensity) {
 
     const volume = 0.035 + intensity * 0.045;
 
-    playTone(85, 0, 0.12, volume, "sine");
-    playTone(70, 0.13, 0.12, volume * 0.8, "sine");
+    playTone(85, 0, 0.12, volume);
+    playTone(70, 0.13, 0.12, volume * 0.8);
 }
 
 
@@ -225,8 +249,7 @@ function playSuspenseNote(intensity) {
             note * 2,
             0.04,
             0.10,
-            0.025 + intensity * 0.025,
-            "sine"
+            0.025 + intensity * 0.025
         );
     }
 }
@@ -305,8 +328,7 @@ function playWinSound() {
             note,
             index * 0.15,
             0.38,
-            0.11,
-            "sine"
+            0.11
         );
     });
 }
@@ -353,22 +375,26 @@ function createSoundButton() {
         z-index: 20;
     `;
 
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", () => {
 
-        // กรณีเปิดเสียง
+        // เปิดเสียง
         if (!soundEnabled) {
             soundEnabled = true;
             button.textContent = "🔇 ปิดเสียง";
 
-            const ready = await prepareAudio();
+            // เรียกจากการกดปุ่มโดยตรง
+            const readyPromise = prepareAudio();
 
-            // ตรวจสอบอีกครั้ง เผื่อผู้ใช้กดปิดระหว่างรอ
-            if (soundEnabled && ready) {
-                playTestSound();
-            }
+            readyPromise.then(ready => {
+                if (soundEnabled && ready) {
+                    playTestSound();
+                } else if (soundEnabled) {
+                    console.error("Audio is not ready");
+                }
+            });
 
         } else {
-            // กรณีปิดเสียง
+            // ปิดเสียง
             soundEnabled = false;
 
             stopSuspenseSound();
@@ -473,9 +499,9 @@ async function startGame() {
     if (isPlaying || !card || !playButton) return;
 
     if (soundEnabled) {
-        await prepareAudio();
+        const ready = await prepareAudio();
 
-        if (soundEnabled) {
+        if (soundEnabled && ready) {
             playChristmasChime();
         }
     }
@@ -501,8 +527,7 @@ async function startGame() {
     try {
         startSuspenseSound();
 
-        const playPromise = GAME_API.play();
-        const result = await playPromise;
+        const result = await GAME_API.play();
 
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
