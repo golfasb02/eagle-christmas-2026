@@ -1,7 +1,7 @@
 const SUPABASE_CONFIG = {
     URL: "https://ryuywqivsaceksxgqsjh.supabase.co/rest/v1/",
     ANON_KEY: "sb_publishable_vvz2nAgm-cwjav17ReuI7g_thXztQeb",
-    FUNCTION_NAME: "play"
+    FUNCTION_NAME: "hyper-worker"
 };
 
 const GAME_CONFIG = {
