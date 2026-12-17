@@ -224,7 +224,6 @@ function playRouletteTick(intensity) {
 
     const baseFrequency = 1050 + intensity * 850;
 
-    // เสียงคลิกวงล้อ
     playTone(
         baseFrequency,
         0,
@@ -233,7 +232,6 @@ function playRouletteTick(intensity) {
         "square"
     );
 
-    // เสียงโน้ตสลับสูงต่ำ
     const notes = [
         523, 659, 784, 659,
         880, 784, 988, 1174
@@ -292,21 +290,17 @@ function startSuspenseSound() {
 
         const intensity = Math.min(elapsed / 5000, 1);
 
-        // เร่งจังหวะจากช้าไปเร็ว
         const interval = Math.max(
             95,
             340 - intensity * 245
         );
 
-        // เสียงคลิกวงล้อทุกจังหวะ
         playRouletteTick(intensity);
 
-        // เสียงหัวใจเต้นเป็นจังหวะ
         if (suspenseBeat % 3 === 0) {
             playHeartbeat(intensity);
         }
 
-        // ช่วงท้ายเพิ่มเสียงสูง
         if (elapsed >= 3000 && suspenseBeat % 2 === 0) {
             playTone(
                 1174 + (suspenseBeat % 4) * 130,
@@ -336,7 +330,6 @@ function startSuspenseSound() {
 function playFinalRoll() {
     if (!soundEnabled) return;
 
-    // เสียงรัวถี่ ๆ ก่อนเฉลย
     const ticks = [
         880, 988, 1046, 1174,
         1318, 1396, 1568, 1760,
@@ -411,7 +404,7 @@ function createSoundButton() {
 
     button.id = "sound-button";
     button.type = "button";
-    button.textContent = "🔊 เปิดเสียง";
+    button.textContent = "🔊 กดเพื่อเปิดเสียง";
 
     button.style.cssText = `
         display: block;
@@ -433,7 +426,7 @@ function createSoundButton() {
 
         if (!soundEnabled) {
             soundEnabled = true;
-            button.textContent = "🔇 ปิดเสียง";
+            button.textContent = "🔇 กดเพื่อปิดเสียง";
 
             const readyPromise = prepareAudio();
 
@@ -451,7 +444,7 @@ function createSoundButton() {
             stopSuspenseSound();
             stopAllAudio();
 
-            button.textContent = "🔊 เปิดเสียง";
+            button.textContent = "🔊 กดเพื่อเปิดเสียง";
         }
     });
 
@@ -589,19 +582,15 @@ async function startGame() {
 
         const result = await GAME_API.play();
 
-        // รักษาเวลาแอนิเมชันขั้นต่ำ 5 วินาที
         const elapsed = Date.now() - startTime;
         const remaining = Math.max(0, 5000 - elapsed);
 
         await wait(remaining);
 
-        // หยุดเสียงวงล้อ
         stopSuspenseSound();
 
-        // เสียงรัวก่อนเฉลย
         playFinalRoll();
 
-        // เว้นจังหวะเงียบก่อนเปิดผล
         await wait(900);
 
         if (loadingInterval !== null) {
